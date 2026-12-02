@@ -36467,5 +36467,626 @@ table.autotable td,
         });
       })();
     </script>
+    <style>
+      mark.hl {
+        background: #fff0a0;
+        color: inherit;
+        border-radius: 2px;
+        cursor: pointer;
+      }
+      mark.hl.has-note {
+        border-bottom: 2px solid #d4a800;
+      }
+      mark.hl.flash {
+        background: #ffd84d;
+        transition: background 0.6s;
+      }
+      #hl-toolbar {
+        position: absolute;
+        z-index: 20;
+        display: none;
+        gap: 0.25rem;
+        background: #333;
+        padding: 0.25rem;
+        border-radius: 0.5rem;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+      }
+      #hl-toolbar.show {
+        display: flex;
+      }
+      .hl-ui button {
+        font: inherit;
+        font-family: system-ui, sans-serif;
+        font-size: 0.9rem;
+        border: 0;
+        border-radius: 0.35rem;
+        padding: 0.4rem 0.75rem;
+        cursor: pointer;
+        background: #555;
+        color: #f7f7f7;
+      }
+      .hl-ui button.primary {
+        background: #b38f00;
+      }
+      .hl-ui button.danger {
+        background: #a33;
+      }
+      #hl-editor {
+        position: fixed;
+        z-index: 30;
+        left: 50%;
+        bottom: 1rem;
+        transform: translateX(-50%);
+        width: min(32rem, calc(100vw - 2rem));
+        box-sizing: border-box;
+        display: none;
+        background: #fff;
+        color: #222;
+        padding: 1rem;
+        border-radius: 0.75rem;
+        box-shadow: 0 4px 24px rgba(0, 0, 0, 0.3);
+        font-family: system-ui, sans-serif;
+      }
+      #hl-editor.show {
+        display: block;
+      }
+      .hl-quote {
+        font-family: Hoefler Text, serif;
+        font-style: italic;
+        border-left: 3px solid #d4a800;
+        padding-left: 0.75rem;
+        margin: 0 0 0.75rem;
+        max-height: 6.5em;
+        overflow: auto;
+        line-height: 1.5;
+      }
+      #hl-editor textarea {
+        width: 100%;
+        box-sizing: border-box;
+        min-height: 5rem;
+        font: inherit;
+        font-size: 16px;
+        padding: 0.5rem;
+        border: 1px solid #bbb;
+        border-radius: 0.4rem;
+        background: inherit;
+        color: inherit;
+        resize: vertical;
+      }
+      .hl-actions {
+        display: flex;
+        gap: 0.5rem;
+        justify-content: flex-end;
+        margin-top: 0.75rem;
+      }
+      .hl-actions .danger {
+        margin-right: auto;
+      }
+      #hl-open {
+        position: fixed;
+        z-index: 15;
+        right: 1rem;
+        bottom: 1rem;
+        display: none;
+        border-radius: 999px;
+        background: #333;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+      }
+      #hl-open.show {
+        display: block;
+      }
+      #hl-panel {
+        position: fixed;
+        z-index: 25;
+        top: 0;
+        right: 0;
+        bottom: 0;
+        width: min(26rem, 100vw);
+        box-sizing: border-box;
+        display: none;
+        flex-direction: column;
+        background: #fff;
+        color: #222;
+        box-shadow: -4px 0 24px rgba(0, 0, 0, 0.25);
+        font-family: system-ui, sans-serif;
+      }
+      #hl-panel.show {
+        display: flex;
+      }
+      .hl-panel-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 0.75rem 1rem;
+        border-bottom: 1px solid #ddd;
+        font-weight: 600;
+      }
+      #hl-list {
+        overflow-y: auto;
+        padding: 0 1rem 1rem;
+        flex: 1;
+      }
+      .hl-item {
+        padding: 0.9rem 0;
+        border-bottom: 1px solid #eee;
+      }
+      .hl-item-chap {
+        font-size: 0.75rem;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        color: #888;
+        margin-bottom: 0.35rem;
+      }
+      .hl-item .hl-quote {
+        margin-bottom: 0.5rem;
+        cursor: pointer;
+      }
+      .hl-item-note {
+        white-space: pre-wrap;
+        margin-bottom: 0.5rem;
+      }
+      .hl-item .hl-actions {
+        justify-content: flex-start;
+        margin-top: 0;
+      }
+      .hl-item .hl-actions button {
+        padding: 0.25rem 0.6rem;
+        font-size: 0.8rem;
+      }
+      .hl-empty {
+        color: #888;
+        padding: 1rem 0;
+      }
+      @media (prefers-color-scheme: dark) {
+        mark.hl {
+          background: #6b5a12;
+        }
+        mark.hl.flash {
+          background: #a08316;
+        }
+        #hl-editor,
+        #hl-panel {
+          background: #2d2d2d;
+          color: #f7f7f7;
+        }
+        #hl-editor textarea {
+          border-color: #555;
+        }
+        .hl-panel-head,
+        .hl-item {
+          border-color: #444;
+        }
+      }
+    </style>
+    <div id="hl-toolbar" class="hl-ui" role="toolbar" aria-label="Highlight selection">
+      <button type="button" class="primary" data-act="highlight">Highlight</button>
+      <button type="button" data-act="note">Add note</button>
+    </div>
+    <div id="hl-editor" class="hl-ui" role="dialog" aria-label="Highlight note">
+      <div class="hl-quote"></div>
+      <textarea placeholder="Add a note (optional)" aria-label="Note"></textarea>
+      <div class="hl-actions">
+        <button type="button" class="danger" data-act="delete">Delete</button>
+        <button type="button" data-act="cancel">Cancel</button>
+        <button type="button" class="primary" data-act="save">Save</button>
+      </div>
+    </div>
+    <button type="button" id="hl-open" class="hl-ui" aria-label="Show highlights and notes">Notes</button>
+    <div id="hl-panel" class="hl-ui" role="dialog" aria-label="Highlights and notes">
+      <div class="hl-panel-head">
+        <span>Highlights &amp; notes</span>
+        <button type="button" data-act="close" aria-label="Close">Close</button>
+      </div>
+      <div id="hl-list"></div>
+    </div>
+    <script>
+      // Highlights with optional notes, saved in localStorage.
+      // Each highlight is anchored by paragraph index plus character offsets into
+      // that paragraph's text, so it lands on the same words at any screen width.
+      // The highlighted text is stored too, as a fallback if the offsets drift.
+      (function () {
+        var KEY = "middlemarch:highlights";
+        // Same block list the reading-place code uses.
+        var paras = Array.prototype.slice.call(document.querySelectorAll("p, h2, h3, h4"));
+        var chapters = Array.prototype.slice.call(
+          document.querySelectorAll('a[id^="chap"], a[id^="pref"], a[id^="book"], a[id^="fin"]'));
+        var toolbar = document.getElementById("hl-toolbar");
+        var editor = document.getElementById("hl-editor");
+        var editorQuote = editor.querySelector(".hl-quote");
+        var editorNote = editor.querySelector("textarea");
+        var openBtn = document.getElementById("hl-open");
+        var panel = document.getElementById("hl-panel");
+        var list = document.getElementById("hl-list");
+
+        var highlights = load();
+        var editingId = null;
+
+        function load() {
+          try {
+            var v = JSON.parse(localStorage.getItem(KEY));
+            return Array.isArray(v) ? v : [];
+          } catch (e) { return []; }
+        }
+
+        function store() {
+          try { localStorage.setItem(KEY, JSON.stringify(highlights)); } catch (e) {}
+        }
+
+        function find(id) {
+          for (var i = 0; i < highlights.length; i++) if (highlights[i].id === id) return highlights[i];
+          return null;
+        }
+
+        function squash(s) { return s.replace(/\s+/g, " ").trim(); }
+
+        // ----- Anchoring -----
+
+        // Index of the first paragraph that contains or follows `node` (dir = 1),
+        // or the last one that contains or precedes it (dir = -1).
+        function paraIndex(node, dir) {
+          var lo = 0, hi = paras.length - 1, found = -1;
+          while (lo <= hi) {
+            var mid = (lo + hi) >> 1, p = paras[mid];
+            if (p === node || p.contains(node)) return mid;
+            var after = node.compareDocumentPosition(p) & Node.DOCUMENT_POSITION_FOLLOWING;
+            if (after) { if (dir > 0) found = mid; hi = mid - 1; }
+            else { if (dir < 0) found = mid; lo = mid + 1; }
+          }
+          return found;
+        }
+
+        // Character offset of a DOM boundary point within paragraph p's text.
+        function textOffset(p, container, offset) {
+          var r = document.createRange();
+          r.setStart(p, 0);
+          r.setEnd(container, offset);
+          return r.toString().length;
+        }
+
+        // Turn a DOM range into { sp, so, ep, eo }, clipped to whole paragraphs.
+        function anchorFromRange(range) {
+          var sp = paraIndex(range.startContainer, 1);
+          var ep = paraIndex(range.endContainer, -1);
+          if (sp < 0 || ep < 0 || sp > ep) return null;
+          var so = paras[sp].contains(range.startContainer)
+            ? textOffset(paras[sp], range.startContainer, range.startOffset) : 0;
+          var eo = paras[ep].contains(range.endContainer)
+            ? textOffset(paras[ep], range.endContainer, range.endOffset) : paras[ep].textContent.length;
+          var a = { sp: sp, so: so, ep: ep, eo: eo };
+          return squash(anchorText(a)) ? a : null;
+        }
+
+        function anchorText(a) {
+          var parts = [];
+          for (var i = a.sp; i <= a.ep; i++) {
+            var t = paras[i].textContent;
+            parts.push(t.slice(i === a.sp ? a.so : 0, i === a.ep ? a.eo : t.length));
+          }
+          return parts.join("\n");
+        }
+
+        // Check the stored offsets still point at the stored text; if not,
+        // look for the text near the original paragraph and re-anchor.
+        function resolve(h) {
+          if (h.sp < paras.length && h.ep < paras.length && squash(anchorText(h)) === squash(h.quote)) return h;
+          if (h.sp !== h.ep) return null;
+          var words = squash(h.quote).split(" ").map(function (w) {
+            return w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+          });
+          var re = new RegExp(words.join("\\s+"));
+          for (var d = 0; d <= 20; d++) {
+            var tries = d === 0 ? [h.sp] : [h.sp - d, h.sp + d];
+            for (var k = 0; k < tries.length; k++) {
+              var i = tries[k];
+              if (i < 0 || i >= paras.length) continue;
+              var m = re.exec(paras[i].textContent);
+              if (m) {
+                h.sp = h.ep = i; h.so = m.index; h.eo = m.index + m[0].length;
+                return h;
+              }
+            }
+          }
+          return null;
+        }
+
+        // ----- Painting -----
+
+        function paintRange(p, start, end, h) {
+          var walker = document.createTreeWalker(p, NodeFilter.SHOW_TEXT);
+          var pos = 0, nodes = [], n;
+          while ((n = walker.nextNode())) {
+            var len = n.data.length;
+            if (pos + len > start && pos < end) nodes.push({ node: n, from: Math.max(0, start - pos), to: Math.min(len, end - pos) });
+            pos += len;
+            if (pos >= end) break;
+          }
+          nodes.forEach(function (x) {
+            var node = x.node;
+            if (!squash(node.data.slice(x.from, x.to))) return; // skip pure whitespace between lines
+            if (x.to < node.data.length) node.splitText(x.to);
+            if (x.from > 0) node = node.splitText(x.from);
+            var mark = document.createElement("mark");
+            mark.className = "hl" + (h.note ? " has-note" : "");
+            mark.dataset.id = h.id;
+            if (h.note) mark.title = h.note;
+            node.parentNode.insertBefore(mark, node);
+            mark.appendChild(node);
+          });
+        }
+
+        function paint(h) {
+          for (var i = h.sp; i <= h.ep; i++) {
+            var len = paras[i].textContent.length;
+            paintRange(paras[i], i === h.sp ? h.so : 0, i === h.ep ? h.eo : len, h);
+          }
+        }
+
+        function marksFor(id) {
+          return document.querySelectorAll('mark.hl[data-id="' + id + '"]');
+        }
+
+        function unpaint(id) {
+          var touched = [];
+          Array.prototype.forEach.call(marksFor(id), function (m) {
+            var parent = m.parentNode;
+            while (m.firstChild) parent.insertBefore(m.firstChild, m);
+            parent.removeChild(m);
+            if (touched.indexOf(parent) < 0) touched.push(parent);
+          });
+          touched.forEach(function (el) { el.normalize(); });
+        }
+
+        function repaintNoteState(h) {
+          Array.prototype.forEach.call(marksFor(h.id), function (m) {
+            m.classList.toggle("has-note", !!h.note);
+            if (h.note) m.title = h.note; else m.removeAttribute("title");
+          });
+        }
+
+        // ----- Chapter labels -----
+
+        function chapterLabelFor(index) {
+          var p = paras[index], lo = 0, hi = chapters.length - 1, found = -1;
+          while (lo <= hi) {
+            var mid = (lo + hi) >> 1;
+            var c = chapters[mid];
+            if (c === p || p.contains(c) || (c.compareDocumentPosition(p) & Node.DOCUMENT_POSITION_FOLLOWING)) { found = mid; lo = mid + 1; }
+            else hi = mid - 1;
+          }
+          var heading = found >= 0 && chapters[found].closest("h2, h3");
+          return heading ? squash(heading.textContent).replace(/\.$/, "") : "";
+        }
+
+        // ----- Selection toolbar -----
+
+        function currentSelectionRange() {
+          var sel = window.getSelection();
+          if (!sel || sel.rangeCount === 0 || sel.isCollapsed) return null;
+          var r = sel.getRangeAt(0);
+          var common = r.commonAncestorContainer;
+          if (common.nodeType !== 1) common = common.parentNode;
+          if (common.closest && common.closest(".hl-ui")) return null;
+          return r;
+        }
+
+        function hideToolbar() { toolbar.classList.remove("show"); }
+
+        function placeToolbar() {
+          var r = currentSelectionRange();
+          if (!r || editor.classList.contains("show")) return hideToolbar();
+          var rects = r.getClientRects();
+          if (!rects.length) return hideToolbar();
+          var last = rects[rects.length - 1];
+          toolbar.classList.add("show");
+          var w = toolbar.offsetWidth;
+          var left = Math.min(Math.max(8, last.left + last.width / 2 - w / 2), document.documentElement.clientWidth - w - 8);
+          // Below the selection, so it doesn't fight the phone's own copy menu above it.
+          toolbar.style.left = left + window.scrollX + "px";
+          toolbar.style.top = last.bottom + window.scrollY + 10 + "px";
+        }
+
+        var selTimer;
+        document.addEventListener("selectionchange", function () {
+          clearTimeout(selTimer);
+          selTimer = setTimeout(placeToolbar, 200);
+        });
+
+        // Keep the selection alive when tapping toolbar buttons.
+        toolbar.addEventListener("mousedown", function (e) { e.preventDefault(); });
+
+        toolbar.addEventListener("click", function (e) {
+          var btn = e.target.closest("button");
+          if (!btn) return;
+          var r = currentSelectionRange();
+          hideToolbar();
+          if (!r) return;
+          var a = anchorFromRange(r);
+          window.getSelection().removeAllRanges();
+          if (!a) return;
+          var now = Date.now();
+          var h = {
+            id: now.toString(36) + Math.random().toString(36).slice(2, 6),
+            sp: a.sp, so: a.so, ep: a.ep, eo: a.eo,
+            quote: squash(anchorText(a)),
+            note: "",
+            chapter: chapterLabelFor(a.sp),
+            createdAt: now,
+            updatedAt: now
+          };
+          highlights.push(h);
+          store();
+          paint(h);
+          refresh();
+          if (btn.dataset.act === "note") openEditor(h.id, true);
+        });
+
+        // ----- Note editor -----
+
+        function openEditor(id, isNew) {
+          var h = find(id);
+          if (!h) return;
+          editingId = id;
+          editorQuote.textContent = h.quote;
+          editorNote.value = h.note || "";
+          editor.classList.add("show");
+          hideToolbar();
+          editorNote.focus();
+        }
+
+        function closeEditor() {
+          editor.classList.remove("show");
+          editingId = null;
+        }
+
+        editor.addEventListener("click", function (e) {
+          var btn = e.target.closest("button");
+          if (!btn || !editingId) return;
+          var h = find(editingId);
+          if (btn.dataset.act === "save" && h) {
+            h.note = editorNote.value.trim();
+            h.updatedAt = Date.now();
+            store();
+            repaintNoteState(h);
+          } else if (btn.dataset.act === "delete") {
+            remove(editingId);
+          }
+          closeEditor();
+          refresh();
+        });
+
+        editorNote.addEventListener("keydown", function (e) {
+          if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) editor.querySelector('[data-act="save"]').click();
+        });
+
+        function remove(id) {
+          unpaint(id);
+          highlights = highlights.filter(function (h) { return h.id !== id; });
+          store();
+        }
+
+        // Tap a highlight to view or edit its note.
+        document.addEventListener("click", function (e) {
+          var mark = e.target.closest && e.target.closest("mark.hl");
+          if (!mark) return;
+          var sel = window.getSelection();
+          if (sel && !sel.isCollapsed) return;
+          openEditor(mark.dataset.id, false);
+        });
+
+        // ----- List panel -----
+
+        function sorted() {
+          return highlights.slice().sort(function (a, b) { return a.sp - b.sp || a.so - b.so; });
+        }
+
+        function el(tag, cls, text) {
+          var e = document.createElement(tag);
+          if (cls) e.className = cls;
+          if (text != null) e.textContent = text;
+          return e;
+        }
+
+        function renderList() {
+          list.textContent = "";
+          var items = sorted();
+          if (!items.length) {
+            list.appendChild(el("div", "hl-empty", "Select some text and tap Highlight to save it here."));
+            return;
+          }
+          items.forEach(function (h) {
+            var item = el("div", "hl-item");
+            item.dataset.id = h.id;
+            if (h.chapter) item.appendChild(el("div", "hl-item-chap", h.chapter));
+            var q = h.quote.length > 280 ? h.quote.slice(0, 280) + "…" : h.quote;
+            var quote = el("div", "hl-quote", q);
+            quote.dataset.act = "go";
+            item.appendChild(quote);
+            if (h.note) item.appendChild(el("div", "hl-item-note", h.note));
+            var actions = el("div", "hl-actions");
+            [["go", "Go to"], ["edit", h.note ? "Edit note" : "Add note"], ["delete", "Delete"]].forEach(function (b) {
+              var btn = el("button", b[0] === "delete" ? "danger" : "", b[1]);
+              btn.type = "button";
+              btn.dataset.act = b[0];
+              actions.appendChild(btn);
+            });
+            item.appendChild(actions);
+            list.appendChild(item);
+          });
+        }
+
+        function refresh() {
+          openBtn.textContent = "Notes (" + highlights.length + ")";
+          openBtn.classList.toggle("show", highlights.length > 0 && !panel.classList.contains("show"));
+          if (panel.classList.contains("show")) renderList();
+        }
+
+        function openPanel() {
+          closeEditor();
+          panel.classList.add("show");
+          renderList();
+          refresh();
+        }
+
+        function closePanel() {
+          panel.classList.remove("show");
+          refresh();
+        }
+
+        function goTo(id) {
+          var marks = marksFor(id);
+          if (!marks.length) return;
+          if (window.innerWidth < 800) closePanel();
+          marks[0].scrollIntoView({ block: "center" });
+          Array.prototype.forEach.call(marks, function (m) { m.classList.add("flash"); });
+          setTimeout(function () {
+            Array.prototype.forEach.call(marks, function (m) { m.classList.remove("flash"); });
+          }, 1200);
+        }
+
+        openBtn.addEventListener("click", openPanel);
+
+        panel.addEventListener("click", function (e) {
+          var t = e.target.closest("[data-act]");
+          if (!t) return;
+          if (t.dataset.act === "close") return closePanel();
+          var item = t.closest(".hl-item");
+          var id = item && item.dataset.id;
+          if (!id) return;
+          if (t.dataset.act === "go") goTo(id);
+          else if (t.dataset.act === "edit") { if (window.innerWidth < 800) closePanel(); goTo(id); openEditor(id, false); }
+          else if (t.dataset.act === "delete" && confirmDelete(item)) { remove(id); renderList(); refresh(); }
+        });
+
+        // Two-tap delete instead of a blocking confirm() dialog.
+        function confirmDelete(item) {
+          var btn = item.querySelector('[data-act="delete"]');
+          if (btn.dataset.armed) return true;
+          btn.dataset.armed = "1";
+          btn.textContent = "Tap again to delete";
+          setTimeout(function () {
+            if (btn.isConnected) { delete btn.dataset.armed; btn.textContent = "Delete"; }
+          }, 3000);
+          return false;
+        }
+
+        document.addEventListener("keydown", function (e) {
+          if (e.key !== "Escape") return;
+          if (editor.classList.contains("show")) closeEditor();
+          else if (panel.classList.contains("show")) closePanel();
+        });
+
+        // ----- Restore on load -----
+
+        var changed = false;
+        highlights = highlights.filter(function (h) {
+          var before = h.sp + ":" + h.so;
+          var ok = resolve(h);
+          if (ok) { paint(h); if (before !== h.sp + ":" + h.so) changed = true; }
+          return true; // keep unresolved ones in storage rather than losing the note
+        });
+        if (changed) store();
+        refresh();
+      })();
+    </script>
   </body>
 </html>
