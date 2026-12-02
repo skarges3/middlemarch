@@ -94,21 +94,124 @@
     <title>
       Middlemarch | Project Gutenberg
     </title>
+    <script>
+      // Apply saved reading settings before the page paints, so the text
+      // doesn't jump (and the saved reading place lands correctly).
+      (function () {
+        try {
+          var s = JSON.parse(localStorage.getItem("middlemarch:settings")) || {};
+          var root = document.documentElement;
+          if (s.theme) root.setAttribute("data-theme", s.theme);
+          if (s.font) root.setAttribute("data-font", s.font);
+          if (s.size) root.style.setProperty("--fs", s.size + "px");
+          if (s.leading) root.style.setProperty("--lh", s.leading);
+        } catch (e) {}
+      })();
+    </script>
     <style>
-      body {
-        font-family: Hoefler Text;
-        line-height: 1.75;
-        margin: auto;
-        max-width: 75ch;
-        padding: 2rem;
+      /* ----- Theme colors ----- */
+      :root {
+        --bg: #fbfaf6;
+        --fg: #222120;
+        --muted: #6a645b;
+        --link: #6b4f1d;
+        --rule: #d8d2c6;
+        --sel: #cfe0f5;
+        --ui-bg: #ffffff;
+        --ui-fg: #222120;
+        --ui-line: #e2ddd3;
+        --chip-bg: #333;
+        --chip-fg: #f7f7f7;
+        --mark: #fff0a0;
+        --mark-line: #d4a800;
+        --mark-flash: #ffd84d;
+        color-scheme: light;
+      }
+      :root[data-theme="sepia"] {
+        --bg: #f4ecd8;
+        --fg: #3a2e21;
+        --muted: #776650;
+        --link: #7a4f14;
+        --rule: #d6c7a6;
+        --sel: #e6cf9a;
+        --ui-bg: #fbf5e6;
+        --ui-fg: #3a2e21;
+        --ui-line: #e1d4b6;
+        --mark: #f5dc7a;
+        --mark-flash: #f0c84a;
+      }
+      :root[data-theme="dark"] {
+        --bg: #1b1a18;
+        --fg: #dcd6cc;
+        --muted: #9b9488;
+        --link: #d9b779;
+        --rule: #3d3a35;
+        --sel: #3c4f6b;
+        --ui-bg: #2a2825;
+        --ui-fg: #ece7de;
+        --ui-line: #403c36;
+        --chip-bg: #ece7de;
+        --chip-fg: #1b1a18;
+        --mark: #5e4f14;
+        --mark-flash: #8f7618;
+        color-scheme: dark;
       }
       @media (prefers-color-scheme: dark) {
-        body {
-          background: #222;
-          color: #f7f7f7;
-          padding: 3rem;
+        :root:not([data-theme]),
+        :root[data-theme="auto"] {
+          --bg: #1b1a18;
+          --fg: #dcd6cc;
+          --muted: #9b9488;
+          --link: #d9b779;
+          --rule: #3d3a35;
+          --sel: #3c4f6b;
+          --ui-bg: #2a2825;
+          --ui-fg: #ece7de;
+          --ui-line: #403c36;
+          --chip-bg: #ece7de;
+          --chip-fg: #1b1a18;
+          --mark: #5e4f14;
+          --mark-flash: #8f7618;
+          color-scheme: dark;
         }
       }
+
+      /* ----- Page ----- */
+      html {
+        -webkit-text-size-adjust: 100%;
+        text-size-adjust: 100%;
+        background: var(--bg);
+      }
+      body {
+        --serif: "Iowan Old Style", "Hoefler Text", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
+        --sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+        font-family: var(--serif);
+        font-size: var(--fs, clamp(18px, 1rem + 0.35vw, 21px));
+        line-height: var(--lh, 1.6);
+        font-kerning: normal;
+        font-variant-numeric: oldstyle-nums;
+        background: var(--bg);
+        color: var(--fg);
+        /* about 65–70 characters per line: the comfortable range for long reading */
+        max-width: 33em;
+        margin: 0 auto;
+        padding: 3rem 1.5rem 6rem;
+        overflow-wrap: break-word;
+      }
+      :root[data-font="sans"] body {
+        font-family: var(--sans);
+        font-variant-numeric: normal;
+      }
+      ::selection {
+        background: var(--sel);
+      }
+      @media (max-width: 600px) {
+        body {
+          padding: 1.75rem 1.1rem 5rem;
+        }
+      }
+
+      /* ----- Headings ----- */
       h1,
       h2,
       h3,
@@ -117,122 +220,160 @@
         text-align: center;
         font-style: normal;
         font-weight: normal;
-        line-height: 1.5;
-        margin-top: 0.5em;
-        margin-bottom: 0.5em
-      }
-      
-h1 {
-        font-size: 300%;
-        margin-top: 0.6em;
-        margin-bottom: 0.6em;
-        letter-spacing: 0.1em;
-        word-spacing: 0.2em;
-        text-indent: 0
-      }
-      
-h2 {
-        font-size: 150%;
-        margin-top: 2em;
-        margin-bottom: 1em
-      }
-      
-h3 {
-        font-size: 150%;
-        margin-top: 2em
-      }
-      
-h4 {
-        font-size: 120%
-      }
-      
-h5 {
-        font-size: 110%
-      }
-      
-.no-break {
-        page-break-before: avoid
-      }
-      
-hr {
-        width: 80%;
-        margin-top: 2em;
-        margin-bottom: 2em
-      }
-      
-div.chapter {
-        page-break-before: always;
-        margin-top: 4em
-      }
-      
-p {
-        text-indent: 1em;
+        line-height: 1.3;
         margin-top: 0.5em;
         margin-bottom: 0.5em;
-  font-size: 20px;
-  letter-spacing: 1px;
+        text-wrap: balance;
       }
-      
-.p2 {
-        margin-top: 2em
-      }
-      
-p.poem {
-        text-indent: 0;
-        margin-left: 10%;
-        font-size: 90%;
+      h1 {
+        font-size: 2.6em;
         margin-top: 1em;
-        margin-bottom: 1em
+        margin-bottom: 0.4em;
+        letter-spacing: 0.06em;
       }
-      
-p.letter {
+      h2 {
+        font-size: 1.35em;
+        letter-spacing: 0.08em;
+        margin-top: 2em;
+        margin-bottom: 1em;
+      }
+      h3 {
+        font-size: 1.05em;
+        letter-spacing: 0.15em;
+        margin-top: 2em;
+        margin-bottom: 1.5em;
+      }
+      h4 {
+        font-size: 1em;
+        color: var(--muted);
+      }
+      h5 {
+        font-size: 1em;
+      }
+      h2,
+      h3,
+      a[id] {
+        scroll-margin-top: 1.5rem;
+      }
+      div.chapter {
+        margin-top: 4em;
+      }
+      /* A small ornament between chapters so each one starts visibly. */
+      div.chapter > h3::before {
+        content: "";
+        display: block;
+        width: 3em;
+        height: 1px;
+        margin: 0 auto 2em;
+        background: var(--rule);
+      }
+      hr {
+        width: 40%;
+        border: 0;
+        border-top: 1px solid var(--rule);
+        margin: 2.5em auto;
+      }
+      .no-break {
+        page-break-before: avoid;
+      }
+
+      /* ----- Body text ----- */
+      p {
+        margin: 0;
+        text-indent: 1.5em;
+        hyphens: auto;
+        -webkit-hyphens: auto;
+        text-wrap: pretty;
+      }
+      /* The first paragraph after a heading or epigraph is not indented, as in print. */
+      h2 + p,
+      h3 + p,
+      p.poem + p:not(.poem),
+      p.intro + p:not(.intro),
+      p.letter + p:not(.letter),
+      hr + p {
         text-indent: 0;
-        margin: 1em 10%;
       }
-      
-p.right {
+      .p2 {
+        margin-top: 2em;
+        text-indent: 0;
+      }
+      /* Epigraphs at the head of each chapter */
+      p.poem {
+        text-indent: 0;
+        font-size: 0.9em;
+        line-height: 1.5;
+        color: var(--muted);
+        margin: 0 0 2em 12%;
+        hyphens: manual;
+        -webkit-hyphens: manual;
+      }
+      p.poem + p.poem {
+        margin-top: -1em;
+      }
+      p.intro {
+        font-size: 0.85em;
+        line-height: 1.5;
+        color: var(--muted);
+        text-indent: 0;
+        margin: 0 5% 1.25em;
+      }
+      p.intro + p:not(.intro) {
+        margin-top: 2em;
+      }
+      p.letter {
+        text-indent: 0;
+        margin: 1em 6%;
+      }
+      p.letter + p.letter {
+        margin-top: 0;
+        text-indent: 1.5em;
+      }
+      p.right {
         text-align: right;
-        margin-right: 10%;
-        margin-top: 1em;
-        margin-bottom: 1em
-      }
-      
-p.intro {
-        font-size: small;
         text-indent: 0;
-        margin-left: 5%;
-        margin-right: 5%;
-        margin-bottom: 2em
+        margin: 1em 6% 1em 0;
       }
-      
-div.fig {
+      i {
+        font-synthesis: style;
+      }
+      div.fig {
         display: block;
         margin: 1em auto;
         text-align: center;
       }
-      
-a:link {
-        color: #666;
+
+      /* ----- Links and contents ----- */
+      a:link,
+      a:visited {
+        color: var(--link);
         text-decoration: underline;
-        cursor: pointer;
+        text-decoration-thickness: 1px;
+        text-underline-offset: 0.2em;
+        text-decoration-color: color-mix(in srgb, currentColor 40%, transparent);
       }
-      
-a:visited {
-        color: #666;
-        text-decoration: none
+      a:hover {
+        text-decoration-color: currentColor;
       }
-      
-a:hover {
-        color: black;
+      a:focus-visible,
+      button:focus-visible {
+        outline: 2px solid var(--link);
+        outline-offset: 2px;
       }
-      
-table.autotable {
-        border-collapse: collapse
+      table.autotable {
+        border-collapse: collapse;
+        margin: 0 auto;
+        font-size: 0.95em;
+        line-height: 1.5;
       }
-      
-table.autotable td,
+      table.autotable td,
       table.autotable th {
-        padding: 0.25em
+        padding: 0.15em 0.25em;
+      }
+      table.autotable a.pginternal {
+        display: inline-block;
+        padding: 0.1em 0;
+        letter-spacing: 0.04em;
       }
     </style>
     <meta property="og:title" content="Middlemarch">
@@ -245,8 +386,9 @@ table.autotable td,
         left: 50%;
         bottom: 1.5rem;
         transform: translateX(-50%);
-        background: #333;
-        color: #f7f7f7;
+        background: var(--chip-bg);
+        color: var(--chip-fg);
+        font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
         font-size: 0.9rem;
         padding: 0.5rem 1rem;
         border-radius: 999px;
@@ -258,12 +400,6 @@ table.autotable td,
       }
       #resume-toast.show {
         opacity: 0.9;
-      }
-      @media (prefers-color-scheme: dark) {
-        #resume-toast {
-          background: #f7f7f7;
-          color: #222;
-        }
       }
     </style>
   </head>
@@ -36469,16 +36605,16 @@ table.autotable td,
     </script>
     <style>
       mark.hl {
-        background: #fff0a0;
+        background: var(--mark);
         color: inherit;
         border-radius: 2px;
         cursor: pointer;
       }
       mark.hl.has-note {
-        border-bottom: 2px solid #d4a800;
+        border-bottom: 2px solid var(--mark-line);
       }
       mark.hl.flash {
-        background: #ffd84d;
+        background: var(--mark-flash);
         transition: background 0.6s;
       }
       #hl-toolbar {
@@ -36520,8 +36656,9 @@ table.autotable td,
         width: min(32rem, calc(100vw - 2rem));
         box-sizing: border-box;
         display: none;
-        background: #fff;
-        color: #222;
+        background: var(--ui-bg);
+        color: var(--ui-fg);
+        border: 1px solid var(--ui-line);
         padding: 1rem;
         border-radius: 0.75rem;
         box-shadow: 0 4px 24px rgba(0, 0, 0, 0.3);
@@ -36531,9 +36668,9 @@ table.autotable td,
         display: block;
       }
       .hl-quote {
-        font-family: Hoefler Text, serif;
+        font-family: "Iowan Old Style", "Hoefler Text", "Palatino Linotype", Palatino, Georgia, serif;
         font-style: italic;
-        border-left: 3px solid #d4a800;
+        border-left: 3px solid var(--mark-line);
         padding-left: 0.75rem;
         margin: 0 0 0.75rem;
         max-height: 6.5em;
@@ -36547,7 +36684,7 @@ table.autotable td,
         font: inherit;
         font-size: 16px;
         padding: 0.5rem;
-        border: 1px solid #bbb;
+        border: 1px solid var(--ui-line);
         border-radius: 0.4rem;
         background: inherit;
         color: inherit;
@@ -36569,7 +36706,8 @@ table.autotable td,
         bottom: 1rem;
         display: none;
         border-radius: 999px;
-        background: #333;
+        background: var(--chip-bg);
+        color: var(--chip-fg);
         box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
       }
       #hl-open.show {
@@ -36585,8 +36723,8 @@ table.autotable td,
         box-sizing: border-box;
         display: none;
         flex-direction: column;
-        background: #fff;
-        color: #222;
+        background: var(--ui-bg);
+        color: var(--ui-fg);
         box-shadow: -4px 0 24px rgba(0, 0, 0, 0.25);
         font-family: system-ui, sans-serif;
       }
@@ -36598,7 +36736,7 @@ table.autotable td,
         align-items: center;
         justify-content: space-between;
         padding: 0.75rem 1rem;
-        border-bottom: 1px solid #ddd;
+        border-bottom: 1px solid var(--ui-line);
         font-weight: 600;
       }
       #hl-list {
@@ -36608,13 +36746,13 @@ table.autotable td,
       }
       .hl-item {
         padding: 0.9rem 0;
-        border-bottom: 1px solid #eee;
+        border-bottom: 1px solid var(--ui-line);
       }
       .hl-item-chap {
         font-size: 0.75rem;
         text-transform: uppercase;
         letter-spacing: 0.05em;
-        color: #888;
+        color: var(--muted);
         margin-bottom: 0.35rem;
       }
       .hl-item .hl-quote {
@@ -36634,28 +36772,8 @@ table.autotable td,
         font-size: 0.8rem;
       }
       .hl-empty {
-        color: #888;
+        color: var(--muted);
         padding: 1rem 0;
-      }
-      @media (prefers-color-scheme: dark) {
-        mark.hl {
-          background: #6b5a12;
-        }
-        mark.hl.flash {
-          background: #a08316;
-        }
-        #hl-editor,
-        #hl-panel {
-          background: #2d2d2d;
-          color: #f7f7f7;
-        }
-        #hl-editor textarea {
-          border-color: #555;
-        }
-        .hl-panel-head,
-        .hl-item {
-          border-color: #444;
-        }
       }
     </style>
     <div id="hl-toolbar" class="hl-ui" role="toolbar" aria-label="Highlight selection">
@@ -37086,6 +37204,229 @@ table.autotable td,
         });
         if (changed) store();
         refresh();
+      })();
+    </script>
+    <style>
+      #rd-open {
+        position: fixed;
+        z-index: 15;
+        left: 1rem;
+        bottom: 1rem;
+        border-radius: 999px;
+        background: var(--chip-bg);
+        color: var(--chip-fg);
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+        font-family: var(--serif);
+        font-size: 1rem;
+        padding: 0.35rem 0.8rem;
+      }
+      /* Floating buttons step out of the way while reading forward, and come back on scroll up. */
+      #rd-open,
+      #hl-open {
+        transition: opacity 0.25s, transform 0.25s;
+      }
+      .rd-quiet #rd-open,
+      .rd-quiet #hl-open {
+        opacity: 0;
+        transform: translateY(1rem);
+        pointer-events: none;
+      }
+      #rd-panel {
+        position: fixed;
+        z-index: 26;
+        left: 1rem;
+        bottom: 3.75rem;
+        width: min(20rem, calc(100vw - 2rem));
+        box-sizing: border-box;
+        display: none;
+        padding: 1rem;
+        border-radius: 0.75rem;
+        background: var(--ui-bg);
+        color: var(--ui-fg);
+        border: 1px solid var(--ui-line);
+        box-shadow: 0 4px 24px rgba(0, 0, 0, 0.25);
+        font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+        font-size: 0.9rem;
+        line-height: 1.4;
+      }
+      #rd-panel.show {
+        display: block;
+      }
+      .rd-row + .rd-row {
+        margin-top: 0.9rem;
+      }
+      .rd-label {
+        font-size: 0.75rem;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        color: var(--muted);
+        margin-bottom: 0.35rem;
+      }
+      .rd-seg {
+        display: flex;
+        gap: 0.25rem;
+      }
+      .rd-seg button {
+        flex: 1;
+        padding: 0.45rem 0.25rem;
+        background: transparent;
+        color: inherit;
+        border: 1px solid var(--ui-line);
+      }
+      .rd-seg button[aria-pressed="true"] {
+        border-color: var(--link);
+        box-shadow: inset 0 0 0 1px var(--link);
+        font-weight: 600;
+      }
+      .rd-seg .rd-sample-serif {
+        font-family: "Iowan Old Style", "Hoefler Text", "Palatino Linotype", Palatino, Georgia, serif;
+        font-size: 1rem;
+      }
+      .rd-size-val {
+        flex: 1.2;
+        text-align: center;
+        align-self: center;
+        font-variant-numeric: tabular-nums;
+      }
+      .rd-swatch-light { background: #fbfaf6 !important; color: #222 !important; }
+      .rd-swatch-sepia { background: #f4ecd8 !important; color: #3a2e21 !important; }
+      .rd-swatch-dark { background: #1b1a18 !important; color: #dcd6cc !important; }
+      @media print {
+        .hl-ui, #resume-toast { display: none !important; }
+      }
+    </style>
+    <button type="button" id="rd-open" class="hl-ui" aria-label="Reading settings" aria-expanded="false" aria-controls="rd-panel">Aa</button>
+    <div id="rd-panel" class="hl-ui" role="dialog" aria-label="Reading settings">
+      <div class="rd-row">
+        <div class="rd-label">Text size</div>
+        <div class="rd-seg">
+          <button type="button" data-size="-1" aria-label="Smaller text">A−</button>
+          <div class="rd-size-val" aria-live="polite"></div>
+          <button type="button" data-size="1" aria-label="Larger text">A+</button>
+        </div>
+      </div>
+      <div class="rd-row">
+        <div class="rd-label">Line spacing</div>
+        <div class="rd-seg">
+          <button type="button" data-leading="1.45">Tight</button>
+          <button type="button" data-leading="">Normal</button>
+          <button type="button" data-leading="1.8">Loose</button>
+        </div>
+      </div>
+      <div class="rd-row">
+        <div class="rd-label">Theme</div>
+        <div class="rd-seg">
+          <button type="button" data-theme="">Auto</button>
+          <button type="button" data-theme="light" class="rd-swatch-light">Light</button>
+          <button type="button" data-theme="sepia" class="rd-swatch-sepia">Sepia</button>
+          <button type="button" data-theme="dark" class="rd-swatch-dark">Dark</button>
+        </div>
+      </div>
+      <div class="rd-row">
+        <div class="rd-label">Font</div>
+        <div class="rd-seg">
+          <button type="button" data-font="" class="rd-sample-serif">Serif</button>
+          <button type="button" data-font="sans">Sans</button>
+        </div>
+      </div>
+    </div>
+    <script>
+      // Reading settings: text size, line spacing, theme and font, saved in localStorage.
+      // The early script in <head> applies them on load; this one handles changes.
+      (function () {
+        var KEY = "middlemarch:settings";
+        var root = document.documentElement;
+        var openBtn = document.getElementById("rd-open");
+        var panel = document.getElementById("rd-panel");
+        var sizeVal = panel.querySelector(".rd-size-val");
+        var MIN = 14, MAX = 30;
+
+        function load() {
+          try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { return {}; }
+        }
+        var s = load();
+
+        function store() {
+          try { localStorage.setItem(KEY, JSON.stringify(s)); } catch (e) {}
+        }
+
+        function currentSize() {
+          return s.size || Math.round(parseFloat(getComputedStyle(document.body).fontSize));
+        }
+
+        // Keep the paragraph at the top of the screen in place while text reflows.
+        function keepPlace(change) {
+          var paras = document.querySelectorAll("p, h2, h3, h4");
+          var lo = 0, hi = paras.length - 1, idx = -1;
+          while (lo <= hi) {
+            var mid = (lo + hi) >> 1;
+            if (paras[mid].getBoundingClientRect().bottom > 0) { idx = mid; hi = mid - 1; } else lo = mid + 1;
+          }
+          var el = idx >= 0 ? paras[idx] : null, frac = 0;
+          if (el) { var r = el.getBoundingClientRect(); frac = r.height ? -r.top / r.height : 0; }
+          change();
+          if (el) { var r2 = el.getBoundingClientRect(); window.scrollTo(0, window.scrollY + r2.top + frac * r2.height); }
+        }
+
+        function apply() {
+          if (s.theme) root.setAttribute("data-theme", s.theme); else root.removeAttribute("data-theme");
+          if (s.font) root.setAttribute("data-font", s.font); else root.removeAttribute("data-font");
+          if (s.size) root.style.setProperty("--fs", s.size + "px"); else root.style.removeProperty("--fs");
+          if (s.leading) root.style.setProperty("--lh", s.leading); else root.style.removeProperty("--lh");
+        }
+
+        function render() {
+          sizeVal.textContent = currentSize() + " px";
+          panel.querySelector('[data-size="-1"]').disabled = currentSize() <= MIN;
+          panel.querySelector('[data-size="1"]').disabled = currentSize() >= MAX;
+          [["theme", "data-theme"], ["font", "data-font"], ["leading", "data-leading"]].forEach(function (k) {
+            Array.prototype.forEach.call(panel.querySelectorAll("[" + k[1] + "]"), function (b) {
+              b.setAttribute("aria-pressed", String(b.getAttribute(k[1]) === String(s[k[0]] || "")));
+            });
+          });
+        }
+
+        function setOpen(open) {
+          panel.classList.toggle("show", open);
+          openBtn.setAttribute("aria-expanded", String(open));
+          if (open) render();
+        }
+
+        openBtn.addEventListener("click", function () { setOpen(!panel.classList.contains("show")); });
+
+        panel.addEventListener("click", function (e) {
+          var b = e.target.closest("button");
+          if (!b) return;
+          if (b.hasAttribute("data-size")) {
+            var next = Math.min(MAX, Math.max(MIN, currentSize() + Number(b.getAttribute("data-size"))));
+            s.size = next;
+          } else if (b.hasAttribute("data-theme")) {
+            s.theme = b.getAttribute("data-theme") || undefined;
+          } else if (b.hasAttribute("data-font")) {
+            s.font = b.getAttribute("data-font") || undefined;
+          } else if (b.hasAttribute("data-leading")) {
+            s.leading = b.getAttribute("data-leading") || undefined;
+          }
+          store();
+          keepPlace(apply);
+          render();
+        });
+
+        document.addEventListener("click", function (e) {
+          if (panel.classList.contains("show") && !panel.contains(e.target) && e.target !== openBtn) setOpen(false);
+        });
+        document.addEventListener("keydown", function (e) {
+          if (e.key === "Escape" && panel.classList.contains("show")) setOpen(false);
+        });
+
+        var lastY = window.scrollY;
+        window.addEventListener("scroll", function () {
+          var y = window.scrollY, dy = y - lastY;
+          if (Math.abs(dy) < 30) return;
+          var atEnd = y + window.innerHeight >= document.documentElement.scrollHeight - 40;
+          root.classList.toggle("rd-quiet", dy > 0 && !atEnd && !panel.classList.contains("show"));
+          lastY = y;
+        }, { passive: true });
       })();
     </script>
   </body>
