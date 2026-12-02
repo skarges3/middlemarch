@@ -239,6 +239,33 @@ table.autotable td,
     <meta property="og:type" content="Text">
     <meta property="og:url" content="https://www.gutenberg.org/ebooks/145/pg145-images.html">
     <meta property="og:image" content="https://www.gutenberg.org/ebooks/145/pg145.cover.medium.jpg">
+    <style>
+      #resume-toast {
+        position: fixed;
+        left: 50%;
+        bottom: 1.5rem;
+        transform: translateX(-50%);
+        background: #333;
+        color: #f7f7f7;
+        font-size: 0.9rem;
+        padding: 0.5rem 1rem;
+        border-radius: 999px;
+        opacity: 0;
+        transition: opacity 0.4s;
+        pointer-events: none;
+        max-width: calc(100vw - 2rem);
+        white-space: nowrap;
+      }
+      #resume-toast.show {
+        opacity: 0.9;
+      }
+      @media (prefers-color-scheme: dark) {
+        #resume-toast {
+          background: #f7f7f7;
+          color: #222;
+        }
+      }
+    </style>
   </head>
   <body>
     <h1>Middlemarch</h1>
@@ -36337,5 +36364,108 @@ table.autotable td,
       <!--end chapter-->
     </p>
     <div style="display:block; margin-top:4em"></div>
+    <div id="resume-toast" role="status" aria-live="polite"></div>
+    <script>
+      // Remember the reader's place in localStorage and restore it on return.
+      // The place is saved as the paragraph at the top of the screen plus how far
+      // into it the reader has scrolled, so it survives font size and window changes.
+      (function () {
+        var KEY = "middlemarch:place";
+        var paras = document.querySelectorAll("p, h2, h3, h4");
+        var chapters = document.querySelectorAll('a[id^="chap"], a[id^="pref"], a[id^="book"], a[id^="fin"]');
+
+        function load() {
+          try { return JSON.parse(localStorage.getItem(KEY)); } catch (e) { return null; }
+        }
+
+        function store(place) {
+          try { localStorage.setItem(KEY, JSON.stringify(place)); } catch (e) {}
+        }
+
+        // Binary search for the first element whose bottom is below the top of the viewport.
+        function firstVisible(list) {
+          var lo = 0, hi = list.length - 1, found = -1;
+          while (lo <= hi) {
+            var mid = (lo + hi) >> 1;
+            if (list[mid].getBoundingClientRect().bottom > 0) { found = mid; hi = mid - 1; }
+            else { lo = mid + 1; }
+          }
+          return found;
+        }
+
+        // The chapter heading at or above the top of the viewport.
+        function currentChapter() {
+          var lo = 0, hi = chapters.length - 1, found = -1;
+          while (lo <= hi) {
+            var mid = (lo + hi) >> 1;
+            if (chapters[mid].getBoundingClientRect().top <= window.innerHeight / 3) { found = mid; lo = mid + 1; }
+            else { hi = mid - 1; }
+          }
+          return found < 0 ? null : chapters[found];
+        }
+
+        function chapterLabel(anchor) {
+          var heading = anchor && anchor.closest("h2, h3");
+          return heading ? heading.textContent.replace(/\s+/g, " ").trim().replace(/\.$/, "") : "";
+        }
+
+        function save() {
+          var i = firstVisible(paras);
+          if (i < 0) return;
+          var rect = paras[i].getBoundingClientRect();
+          var chap = currentChapter();
+          store({
+            index: i,
+            offset: rect.height ? -rect.top / rect.height : 0,
+            chapter: chap ? chap.id : null,
+            label: chapterLabel(chap),
+            scrollY: window.scrollY,
+            savedAt: Date.now()
+          });
+        }
+
+        function restore(place) {
+          var el = paras[place.index];
+          if (el) {
+            var rect = el.getBoundingClientRect();
+            window.scrollTo(0, window.scrollY + rect.top + (place.offset || 0) * rect.height);
+          } else if (typeof place.scrollY === "number") {
+            window.scrollTo(0, place.scrollY);
+          }
+        }
+
+        function toast(text) {
+          var t = document.getElementById("resume-toast");
+          if (!t || !text) return;
+          t.textContent = "Resumed at " + text;
+          t.classList.add("show");
+          setTimeout(function () { t.classList.remove("show"); }, 2500);
+        }
+
+        if ("scrollRestoration" in history) history.scrollRestoration = "manual";
+
+        var saved = load();
+        // A link straight to a chapter (e.g. #chap12) wins over the saved place.
+        if (saved && !location.hash) {
+          restore(saved);
+          // Re-apply once layout has fully settled, unless the reader has already moved.
+          var restoredY = window.scrollY;
+          window.addEventListener("load", function () {
+            if (Math.abs(window.scrollY - restoredY) < 2) restore(saved);
+          });
+          if (saved.index > 0) toast(saved.label);
+        }
+
+        var timer;
+        window.addEventListener("scroll", function () {
+          clearTimeout(timer);
+          timer = setTimeout(save, 250);
+        }, { passive: true });
+        window.addEventListener("pagehide", save);
+        document.addEventListener("visibilitychange", function () {
+          if (document.visibilityState === "hidden") save();
+        });
+      })();
+    </script>
   </body>
 </html>
